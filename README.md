@@ -4,6 +4,8 @@ A streaming chat interface in React, with a small Node server that calls Claude.
 
 It runs in **mock mode** by default, so you can try it with no API key and no cost.
 
+**Live demo:** [react-ai-chat-ui.vercel.app](https://react-ai-chat-ui.vercel.app) runs in mock mode. Try Stop while an answer streams, or send a message containing "fail" to see the error and retry flow.
+
 ```
 Browser (React, port 5173)  ──POST /api/chat──▶  Node server (port 8787)  ──stream──▶  Claude API
         ◀──────── server-sent events: text · done · error ────────
@@ -15,9 +17,9 @@ The browser never sees an API key: only the server talks to Claude.
 
 | Feature | How | Where |
 | --- | --- | --- |
-| Streaming | The server relays Claude's text as server-sent events; the browser parses them from the `fetch` body. | `server/index.js`, `src/sse.js` |
+| Streaming | The server relays Claude's text as server-sent events; the browser parses them from the `fetch` body. | `server/handler.js`, `src/sse.js` |
 | Markdown while streaming | Lists, tables and code blocks render as they arrive, with a caret after the last word. | `src/Message.jsx` |
-| Stop | Aborting the browser request closes the connection, and the server aborts the Claude stream, so generation stops and stops costing tokens. | `src/useChat.js`, `server/index.js` |
+| Stop | Aborting the browser request closes the connection, and the server aborts the Claude stream, so generation stops and stops costing tokens. | `src/useChat.js`, `server/handler.js` |
 | Errors and retry | A failed answer keeps what arrived, shows the reason and offers Retry. A dropped connection is detected too. | `src/useChat.js` |
 | Regenerate, copy | On the last answer and on every answer. | `src/Message.jsx` |
 | Scrolling | Follows the answer while you're at the bottom; stops following when you scroll up to read. | `src/App.jsx` |
@@ -49,8 +51,11 @@ Live mode uses `claude-opus-5-5` with low effort, which suits chat. Change it in
 ## Structure
 
 ```
+api/
+  chat.js     Vercel function for the hosted demo (mock mode only)
 server/
-  index.js    HTTP endpoint, input checks, SSE, abort on disconnect
+  index.js    local HTTP server, mock or live mode
+  handler.js  input checks, SSE, abort on disconnect
   claude.js   Claude streaming call and error messages
   mock.js     canned streaming answer for demos and tests
 src/
